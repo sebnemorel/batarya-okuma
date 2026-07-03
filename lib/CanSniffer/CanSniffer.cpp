@@ -83,6 +83,12 @@ void CanSniffer::handle() {
         Serial.printf(" %3d", buf[i]);
     }
     Serial.println();
+
+    if (rxId == 0x0000E000 && dlc >= 4) {
+        uint16_t rawVoltage = (buf[2] << 8) | buf[3];
+        float packVoltage = rawVoltage * 0.1f;
+        Serial.printf("paket voltajı : %.1fV\n", packVoltage);
+    }
 }
 
 void CanSniffer::setupInterface() {
