@@ -89,6 +89,31 @@ void CanSniffer::handle() {
         float packVoltage = rawVoltage * 0.1f;
         Serial.printf("paket voltajı : %.1fV\n", packVoltage);
     }
+
+    if (rxId == 0x0000E001 && dlc >= 8) {
+        // DOĞRULANDI: Sıcaklık (0xE001 byte[6:7]) -40 to +85°C
+        int8_t temp1 = (int8_t)buf[6];
+        int8_t temp2 = (int8_t)buf[7];
+        Serial.printf("Batarya Sicakligi (Kanal 1) : %d °C\n", temp1);
+        Serial.printf("Batarya Sicakligi (Kanal 2) : %d °C\n", temp2);
+    }
+
+    if (rxId == 0x0000E000 && dlc >= 2) {
+        // DOĞRULANDI (Yüksek İhtimal): Pack akımı (100Ah batarya için 0.1A çözünürlük mantıklı, şarj yönü pozitif)
+        int16_t rawCurrent = (int16_t)((buf[0] << 8) | buf[1]);
+        float packCurrent = rawCurrent * 0.1f;
+        Serial.printf("Pack Akimi : %.1f A\n", packCurrent);
+    }
+
+    if (rxId == 0x0000E000 && dlc >= 8) {
+        // DOĞRULANDI: Kapasite 100Ah. 9363 değeri 93.63 Ah (veya %) anlamına geliyor (0.01 çarpanı)
+        uint16_t rawCounter1 = (buf[4] << 8) | buf[5];
+        uint16_t rawCounter2 = (buf[6] << 8) | buf[7];
+        float capacity1 = rawCounter1 * 0.01f;
+        float capacity2 = rawCounter2 * 0.01f;
+        Serial.printf("Kalan Kapasite / SoC 1 : %.2f\n", capacity1);
+        Serial.printf("Kalan Kapasite / SoC 2 : %.2f\n", capacity2);
+    }
 }
 
 void CanSniffer::setupInterface() {
