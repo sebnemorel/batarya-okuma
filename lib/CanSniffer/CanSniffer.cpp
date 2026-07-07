@@ -88,6 +88,7 @@ void CanSniffer::handle() {
         uint16_t rawVoltage = (buf[2] << 8) | buf[3];
         float packVoltage = rawVoltage * 0.1f;
         Serial.printf("paket voltajı : %.1fV\n", packVoltage);
+        sendNextionNumber("packv", (int32_t)(packVoltage * 10)); // Number (val). Decimalleri korumak için 10 ile çarpıldı (80.5V -> 805)
     }
 
     if (rxId == 0x0000E001 && dlc >= 8) {
@@ -96,6 +97,7 @@ void CanSniffer::handle() {
         int8_t temp2 = (int8_t)buf[7];
         Serial.printf("Batarya Sicakligi (Kanal 1) : %d °C\n", temp1);
         Serial.printf("Batarya Sicakligi (Kanal 2) : %d °C\n", temp2);
+        sendNextionNumber("temp", (int32_t)temp1); // Number (val)
     }
 
     if (rxId == 0x0000E000 && dlc >= 2) {
@@ -103,6 +105,7 @@ void CanSniffer::handle() {
         int16_t rawCurrent = (int16_t)((buf[0] << 8) | buf[1]);
         float packCurrent = rawCurrent * 0.1f;
         Serial.printf("Pack Akimi : %.1f A\n", packCurrent);
+        sendNextionNumber("packa", (int32_t)(packCurrent * 10)); // Number (val). 10 ile çarpıldı (-0.2A -> -2)
     }
 
     if (rxId == 0x0000E000 && dlc >= 8) {
@@ -113,11 +116,13 @@ void CanSniffer::handle() {
         float capacity2 = rawCounter2 * 0.01f;
         Serial.printf("Kalan Kapasite / SoC 1 : %.2f\n", capacity1);
         Serial.printf("Kalan Kapasite / SoC 2 : %.2f\n", capacity2);
+        sendNextionNumber("bat", (int32_t)capacity1); // Number (val). Direkt tam sayı (Örn: 98.53 -> 98)
     }
 }
 
 void CanSniffer::setupInterface() {
     SPI.begin(18, 19, 23, CAN_CS_PIN);
+    Serial2.begin(9600, SERIAL_8N1, 16, 17); // Nextion Serial Port: RX=16, TX=17, Baud=9600
 }
 
 bool CanSniffer::initMCP() {
@@ -165,4 +170,13 @@ void CanSniffer::printSummary() {
         Serial.printf("  0x%08lX  →  %lu frame\n", seenIds[i], seenCounts[i]);
     }
     Serial.println();
+}
+
+void CanSniffer::sendNextionNumber(const char* objName, int32_t value) {
+    Serial2.print(objName);
+    Serial2.print(".val=");
+    Serial2.print(value);
+    Serial2.write(0xFF);
+    Serial2.write(0xFF);
+    Serial2.write(0xFF);
 }

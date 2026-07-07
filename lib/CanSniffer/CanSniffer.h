@@ -23,6 +23,7 @@ class CanSniffer {
     bool initMCP();
     void recordId(uint32_t id);
     void printSummary();
+    void sendNextionNumber(const char* objName, int32_t value);
 
     MCP_CAN mcp;
     static const BaudConfig BAUD_LIST[];
