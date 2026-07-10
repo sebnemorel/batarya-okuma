@@ -84,11 +84,11 @@ void CanSniffer::handle() {
     }
     Serial.println();
 
-    if (rxId == 0x0000E000 && dlc >= 4) {
+    if (rxId == 0x0000E000 && dlc >= 8) {
         uint16_t rawVoltage = (buf[2] << 8) | buf[3];
         float packVoltage = rawVoltage * 0.1f;
         Serial.printf("paket voltajı : %.1fV\n", packVoltage);
-        sendNextionNumber("packv", (int32_t)(packVoltage * 10)); // Number (val). Decimalleri korumak için 10 ile çarpıldı (80.5V -> 805)
+        sendNextionNumber("packv", (int32_t)rawVoltage); // packv 1 ondalıklı float: ham deciV zaten V×10 (800 -> "80.0")
     }
 
     if (rxId == 0x0000E001 && dlc >= 8) {
@@ -100,12 +100,12 @@ void CanSniffer::handle() {
         sendNextionNumber("temp", (int32_t)temp1); // Number (val)
     }
 
-    if (rxId == 0x0000E000 && dlc >= 2) {
+    if (rxId == 0x0000E000 && dlc >= 8) {
         // DOĞRULANDI (Yüksek İhtimal): Pack akımı (100Ah batarya için 0.1A çözünürlük mantıklı, şarj yönü pozitif)
         int16_t rawCurrent = (int16_t)((buf[0] << 8) | buf[1]);
         float packCurrent = rawCurrent * 0.1f;
         Serial.printf("Pack Akimi : %.1f A\n", packCurrent);
-        sendNextionNumber("packa", (int32_t)(packCurrent * 10)); // Number (val). 10 ile çarpıldı (-0.2A -> -2)
+        sendNextionNumber("packa", (int32_t)rawCurrent * 10); // packa 2 ondalıklı float: deciA×10 = A×100, işaret korunur (-11 -> -110 -> "-1.10")
     }
 
     if (rxId == 0x0000E000 && dlc >= 8) {
@@ -116,7 +116,7 @@ void CanSniffer::handle() {
         float capacity2 = rawCounter2 * 0.01f;
         Serial.printf("Kalan Kapasite / SoC 1 : %.2f\n", capacity1);
         Serial.printf("Kalan Kapasite / SoC 2 : %.2f\n", capacity2);
-        sendNextionNumber("bat", (int32_t)capacity1); // Number (val). Direkt tam sayı (Örn: 98.53 -> 98)
+        sendNextionNumber("bat", (int32_t)(rawCounter1 / 100)); // bat tam sayı %: hundredths/100, tamsayı bölme (9853 -> 98)
     }
 }
 
